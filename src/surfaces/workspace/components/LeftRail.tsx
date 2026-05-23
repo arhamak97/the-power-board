@@ -17,7 +17,7 @@ export function LeftRail() {
   const dispatch = useAppDispatch()
 
   return (
-    <nav className="flex w-16 shrink-0 flex-col bg-navy-dark py-3">
+    <nav className="flex h-full w-16 shrink-0 flex-col bg-navy-dark py-3">
       <div className="flex flex-1 flex-col items-center gap-1">
         {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
           const active = activeWorkspaceTab === tab

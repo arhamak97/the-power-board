@@ -69,7 +69,7 @@ export function NavBar({ onTeamLogin, onStartJourney }: NavBarProps) {
           <button
             type="button"
             onClick={onStartJourney}
-            className="hidden rounded-md bg-navy px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-navy-light md:block"
+            className="rounded-md bg-teal px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-teal-light"
           >
             Start Your Journey
           </button>

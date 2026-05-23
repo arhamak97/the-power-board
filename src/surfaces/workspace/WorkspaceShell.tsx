@@ -49,15 +49,15 @@ export function WorkspaceShell() {
   }
 
   return (
-  <>
-    <div className="flex h-screen flex-col overflow-hidden">
-      <TopBar />
-      <div className="flex min-h-0 flex-1">
-        <LeftRail />
-        <main className="min-h-0 flex-1 overflow-hidden bg-bg-secondary p-6">{tabContent}</main>
+    <>
+      <div className="flex h-screen flex-col overflow-hidden bg-white">
+        <TopBar />
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <LeftRail />
+          <main className="min-h-0 flex-1 overflow-hidden bg-bg-secondary p-6">{tabContent}</main>
+        </div>
       </div>
-    </div>
-    <ArtifactDetailDrawer />
-  </>
+      <ArtifactDetailDrawer />
+    </>
   )
 }

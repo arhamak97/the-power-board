@@ -1,1 +1,81 @@
 @import "tailwindcss";
+
+@theme {
+  --color-navy: #1b3a5c;
+  --color-navy-light: #2a5080;
+  --color-navy-dark: #162f4a;
+  --color-teal: #0d7a6b;
+  --color-teal-light: #0a6459;
+  --color-bg-secondary: #f7f9fb;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-serif: 'DM Serif Display', Georgia, serif;
+  --font-mono: 'DM Mono', 'Courier New', monospace;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.07);
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+@keyframes splash-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-name-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-line-grow {
+  from {
+    width: 0;
+  }
+  to {
+    width: 48px;
+  }
+}
+
+@keyframes splash-subtitle-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.welcome-splash-root {
+  animation: splash-fade-in 400ms ease-out forwards;
+}
+
+.welcome-splash-name {
+  animation: splash-name-up 500ms ease-out 300ms both;
+}
+
+.welcome-splash-line {
+  width: 48px;
+  animation: splash-line-grow 600ms ease-out 600ms both;
+}
+
+.welcome-splash-ready {
+  animation: splash-subtitle-in 400ms ease-out 800ms both;
+}
+
+.welcome-splash-modules {
+  animation: splash-subtitle-in 400ms ease-out 900ms both;
+}
