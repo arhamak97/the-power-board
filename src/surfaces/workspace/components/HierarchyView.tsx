@@ -1,34 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useAppState } from '../../../store/context'
-import { collectExpandableIds } from '../../../shared/utils/hierarchy'
 import { HierarchyNode } from './HierarchyNode'
 
 export function HierarchyView() {
   const { hierarchy } = useAppState()
-  const expandableIds = useMemo(() => collectExpandableIds(hierarchy), [hierarchy])
-
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set([hierarchy.id]))
-  const [configureNodeId, setConfigureNodeId] = useState<string | null>(null)
   const [allExpanded, setAllExpanded] = useState(false)
-
-  function toggleExpand(nodeId: string) {
-    setExpandedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(nodeId)) {
-        next.delete(nodeId)
-      } else {
-        next.add(nodeId)
-      }
-      return next
-    })
-  }
+  const [isCollapsingAll, setIsCollapsingAll] = useState(false)
+  const [isExpandingAll, setIsExpandingAll] = useState(false)
 
   function handleExpandCollapseAll() {
     if (allExpanded) {
-      setExpandedIds(new Set([hierarchy.id]))
+      setIsCollapsingAll(true)
+      setTimeout(() => setIsCollapsingAll(false), 50)
       setAllExpanded(false)
     } else {
-      setExpandedIds(new Set([hierarchy.id, ...expandableIds]))
+      setIsExpandingAll(true)
+      setTimeout(() => setIsExpandingAll(false), 50)
       setAllExpanded(true)
     }
   }
@@ -57,10 +44,9 @@ export function HierarchyView() {
         <HierarchyNode
           node={hierarchy}
           root={hierarchy}
-          expandedIds={expandedIds}
-          onToggleExpand={toggleExpand}
-          configureNodeId={configureNodeId}
-          onConfigure={setConfigureNodeId}
+          initialExpanded
+          forceCollapse={isCollapsingAll}
+          forceExpand={isExpandingAll}
         />
       </div>
     </div>

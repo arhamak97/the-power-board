@@ -14,6 +14,7 @@ import {
 interface ModuleTogglePanelProps {
   nodeId: string
   onCancel: () => void
+  onSave?: () => void
 }
 
 type DraftModule = {
@@ -52,7 +53,7 @@ function isModuleEffectivelyOn(
   return resolveModuleEnabled(node, module, root)
 }
 
-export function ModuleTogglePanel({ nodeId, onCancel }: ModuleTogglePanelProps) {
+export function ModuleTogglePanel({ nodeId, onCancel, onSave }: ModuleTogglePanelProps) {
   const { hierarchy } = useAppState()
   const dispatch = useAppDispatch()
   const [draft, setDraft] = useState<DraftState | null>(null)
@@ -134,6 +135,7 @@ export function ModuleTogglePanel({ nodeId, onCancel }: ModuleTogglePanelProps) 
       }
     }
     setSaved(true)
+    onSave?.()
   }
 
   return (
