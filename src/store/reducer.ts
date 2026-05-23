@@ -7,6 +7,7 @@ import type {
   ModuleKey,
   PRD,
   Role,
+  ServiceKey,
 } from './types'
 
 const VALID_TRANSITIONS: Record<ArtifactStatus, ArtifactStatus | null> = {
@@ -42,6 +43,13 @@ export type AppAction =
   | { type: 'SET_DRAWER'; artifactId: string | null }
   | { type: 'SET_WORKSPACE_TAB'; tab: AppState['activeWorkspaceTab'] }
   | { type: 'TOGGLE_MODULE'; nodeId: string; module: ModuleKey; enabled: boolean | 'inherit' }
+  | {
+      type: 'TOGGLE_SERVICE'
+      nodeId: string
+      module: ModuleKey
+      service: ServiceKey
+      enabled: boolean | 'inherit'
+    }
   | { type: 'RESET_STATE' }
 
 function updateHierarchyNode(
@@ -66,6 +74,37 @@ function updateHierarchyNode(
   return {
     ...node,
     children: node.children.map((child) => updateHierarchyNode(child, nodeId, module, enabled)),
+  }
+}
+
+function updateHierarchyService(
+  node: HierarchyNode,
+  nodeId: string,
+  module: ModuleKey,
+  service: ServiceKey,
+  enabled: boolean | 'inherit',
+): HierarchyNode {
+  if (node.id === nodeId) {
+    return {
+      ...node,
+      modules: {
+        ...node.modules,
+        [module]: {
+          ...node.modules[module],
+          services: {
+            ...node.modules[module].services,
+            [service]: enabled,
+          },
+        },
+      },
+    }
+  }
+
+  return {
+    ...node,
+    children: node.children.map((child) =>
+      updateHierarchyService(child, nodeId, module, service, enabled),
+    ),
   }
 }
 
@@ -184,6 +223,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         hierarchy: updateHierarchyNode(state.hierarchy, action.nodeId, action.module, action.enabled),
+      }
+
+    case 'TOGGLE_SERVICE':
+      return {
+        ...state,
+        hierarchy: updateHierarchyService(
+          state.hierarchy,
+          action.nodeId,
+          action.module,
+          action.service,
+          action.enabled,
+        ),
       }
 
     case 'RESET_STATE':
