@@ -17,7 +17,7 @@ export function MyRequests() {
   const clientRequests = useMemo(
     () =>
       artifacts
-        .filter((a) => a.type === 'client_change_request')
+        .filter((a) => a.type === 'client_change_request' && a.submittedBy.role === 'client')
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [artifacts],
   )

@@ -54,7 +54,11 @@ export function WorkspaceShell() {
         <TopBar />
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <LeftRail />
-          <main className="min-h-0 flex-1 overflow-hidden bg-bg-secondary p-6">{tabContent}</main>
+          <main className="min-h-0 flex-1 overflow-hidden bg-bg-secondary p-6">
+            <div key={activeWorkspaceTab} className="tab-content-enter h-full">
+              {tabContent}
+            </div>
+          </main>
         </div>
       </div>
       <ArtifactDetailDrawer />

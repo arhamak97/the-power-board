@@ -98,7 +98,7 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
       type: 'ADD_ARTIFACT',
       artifact: {
         id: `PB-${Date.now().toString().slice(-4)}`,
-        type: 'client_change_request',
+        type: 'onboarding_request',
         title: `Onboarding Request — ${orgName}`,
         description: `New onboarding request from ${contactName} (${email}). 
 Modules of interest: ${moduleLabels.join(', ')}. 

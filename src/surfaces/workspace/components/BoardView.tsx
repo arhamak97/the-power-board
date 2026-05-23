@@ -14,7 +14,7 @@ type BoardColumn = {
 const COLUMNS: BoardColumn[] = [
   {
     id: 'submitted',
-    title: 'Submitted',
+    title: 'New Requests',
     accentClass: 'bg-yellow-400',
     match: (a) => a.status === 'submitted',
   },
@@ -90,8 +90,8 @@ export function BoardView() {
               {column.items.length === 0 ? (
                 <p className="py-6 text-center text-xs text-slate-400">No items</p>
               ) : (
-                column.items.map((artifact) => (
-                  <ArtifactCard key={artifact.id} artifact={artifact} />
+                column.items.map((artifact, index) => (
+                  <ArtifactCard key={artifact.id} artifact={artifact} index={index} />
                 ))
               )}
             </div>

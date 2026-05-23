@@ -1,7 +1,11 @@
 export type Role = 'fellow' | 'clinical' | 'dev'
 export type ClientRole = 'client'
 
-export type ArtifactType = 'bug_idea' | 'persona_request' | 'client_change_request'
+export type ArtifactType =
+  | 'bug_idea'
+  | 'persona_request'
+  | 'client_change_request'
+  | 'onboarding_request'
 
 export type ArtifactStatus =
   | 'submitted'

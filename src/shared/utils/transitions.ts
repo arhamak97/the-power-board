@@ -25,7 +25,7 @@ export function getTransitionAction(
       if (currentRole === 'clinical') return { label: 'Review & Generate PRD' }
       return null
     case 'in_clinical':
-      if (currentRole === 'clinical') return { label: 'Send to Dev' }
+      if (currentRole === 'clinical') return { label: 'Approve & Send to Dev' }
       return null
     case 'in_dev':
       if (currentRole === 'dev') return { label: 'Mark Ready for Review' }
@@ -35,6 +35,9 @@ export function getTransitionAction(
         return { label: 'Mark Resolved' }
       }
       if (artifact.type === 'persona_request' && currentRole === 'clinical') {
+        return { label: 'Mark Resolved' }
+      }
+      if (artifact.type === 'onboarding_request' && currentRole === 'clinical') {
         return { label: 'Mark Resolved' }
       }
       if (artifact.type === 'client_change_request' && options?.isClientLoggedIn) {

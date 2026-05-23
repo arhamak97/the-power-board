@@ -15,34 +15,151 @@ const CANNED_PRDS: Record<string, PRD> = {
   'PB-001': pb001DemoPrd,
 }
 
-function PrdBlock({ prd, visible }: { prd: PRD; visible: boolean }) {
+const PRD_TEXTAREA_CLASS =
+  'w-full resize-none rounded-[6px] border border-[#E5E7EB] p-2 text-sm font-sans transition-colors focus:border-[#1B3A5C] focus:outline-none'
+
+interface PrdBlockProps {
+  prd: PRD
+  visible: boolean
+  canEdit: boolean
+  isEditing: boolean
+  editedPRD: PRD
+  onEdit: () => void
+  onCancel: () => void
+  onSave: () => void
+  onChange: (prd: PRD) => void
+}
+
+function PrdBlock({
+  prd,
+  visible,
+  canEdit,
+  isEditing,
+  editedPRD,
+  onEdit,
+  onCancel,
+  onSave,
+  onChange,
+}: PrdBlockProps) {
+  const display = isEditing ? editedPRD : prd
+
   return (
     <section
       className={`space-y-4 transition-opacity duration-500 ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      <h3 className="text-sm font-semibold text-slate-900">PRD</h3>
-      <div className="space-y-3 text-sm text-slate-700">
-        <div>
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">Problem</p>
-          <p className="mt-1">{prd.problem}</p>
-        </div>
-        <div>
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">Current Behavior</p>
-          <p className="mt-1">{prd.currentBehavior}</p>
-        </div>
-        <div>
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">Expected Behavior</p>
-          <p className="mt-1">{prd.expectedBehavior}</p>
-        </div>
-        <div>
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">Acceptance Criteria</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            {prd.acceptanceCriteria.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-slate-900">PRD</h3>
+        {canEdit && !isEditing && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="text-xs font-medium text-navy hover:text-navy-light"
+          >
+            Edit PRD
+          </button>
+        )}
       </div>
+
+      {isEditing ? (
+        <div className="space-y-3 text-sm text-slate-700">
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Problem
+            </p>
+            <textarea
+              rows={4}
+              value={editedPRD.problem}
+              onChange={(e) => onChange({ ...editedPRD, problem: e.target.value })}
+              className={`mt-1 ${PRD_TEXTAREA_CLASS}`}
+            />
+          </div>
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Current Behavior
+            </p>
+            <textarea
+              rows={3}
+              value={editedPRD.currentBehavior}
+              onChange={(e) => onChange({ ...editedPRD, currentBehavior: e.target.value })}
+              className={`mt-1 ${PRD_TEXTAREA_CLASS}`}
+            />
+          </div>
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Expected Behavior
+            </p>
+            <textarea
+              rows={3}
+              value={editedPRD.expectedBehavior}
+              onChange={(e) => onChange({ ...editedPRD, expectedBehavior: e.target.value })}
+              className={`mt-1 ${PRD_TEXTAREA_CLASS}`}
+            />
+          </div>
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Acceptance Criteria
+            </p>
+            <textarea
+              rows={5}
+              value={editedPRD.acceptanceCriteria.join('\n')}
+              onChange={(e) =>
+                onChange({
+                  ...editedPRD,
+                  acceptanceCriteria: e.target.value.split('\n').filter(Boolean),
+                })
+              }
+              className={`mt-1 ${PRD_TEXTAREA_CLASS}`}
+            />
+          </div>
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onSave}
+              className="rounded-[6px] bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-light"
+            >
+              Save Changes
+            </button>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-[6px] border border-[#E5E7EB] px-4 py-2 text-sm font-medium text-slate-700 hover:bg-bg-secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3 text-sm text-slate-700">
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Problem
+            </p>
+            <p className="mt-1">{display.problem}</p>
+          </div>
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Current Behavior
+            </p>
+            <p className="mt-1">{display.currentBehavior}</p>
+          </div>
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Expected Behavior
+            </p>
+            <p className="mt-1">{display.expectedBehavior}</p>
+          </div>
+          <div>
+            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-900">
+              Acceptance Criteria
+            </p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {display.acceptanceCriteria.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -56,6 +173,8 @@ export function ArtifactDetailDrawer() {
   const [comment, setComment] = useState('')
   const [generatingPrd, setGeneratingPrd] = useState(false)
   const [prdRevealed, setPrdRevealed] = useState(false)
+  const [isEditingPRD, setIsEditingPRD] = useState(false)
+  const [editedPRD, setEditedPRD] = useState<PRD | null>(null)
 
   const isOpen = Boolean(drawerArtifactId && artifact)
 
@@ -63,11 +182,14 @@ export function ArtifactDetailDrawer() {
     setComment('')
     setGeneratingPrd(false)
     setPrdRevealed(false)
+    setIsEditingPRD(false)
+    setEditedPRD(null)
   }, [drawerArtifactId])
 
   useEffect(() => {
     if (artifact?.prd) {
       setPrdRevealed(true)
+      setEditedPRD(artifact.prd)
     }
   }, [artifact?.prd, drawerArtifactId])
 
@@ -77,12 +199,18 @@ export function ArtifactDetailDrawer() {
   const breadcrumb = getContextBreadcrumb(hierarchy, activeArtifact.context)
   const transition = getTransitionAction(activeArtifact, currentRole, { isClientLoggedIn })
 
+  const hasCannedPrd = Boolean(CANNED_PRDS[activeArtifact.id])
   const showGeneratePrd =
     !activeArtifact.prd &&
     currentRole === 'clinical' &&
-    activeArtifact.status === 'in_clinical' &&
+    activeArtifact.status === 'submitted' &&
     !generatingPrd &&
-    Boolean(CANNED_PRDS[activeArtifact.id])
+    hasCannedPrd
+
+  const canEditPRD =
+    currentRole === 'clinical' && activeArtifact.status === 'in_clinical' && Boolean(activeArtifact.prd)
+
+  const showClinicalInClinicalActions = canEditPRD && currentUser && !generatingPrd
 
   function handleClose() {
     dispatch({ type: 'SET_DRAWER', artifactId: null })
@@ -110,9 +238,50 @@ export function ArtifactDetailDrawer() {
         prd: canned,
         actor: { name: currentUser.name, role: currentUser.role },
       })
+      dispatch({
+        type: 'ADVANCE_ARTIFACT_STATUS',
+        artifactId,
+        actor: { name: currentUser.name, role: currentUser.role },
+      })
       setGeneratingPrd(false)
       setPrdRevealed(true)
     }, 2500)
+  }
+
+  function handleSavePRD() {
+    if (!editedPRD || !currentUser) return
+    dispatch({
+      type: 'ATTACH_PRD',
+      artifactId: activeArtifact.id,
+      prd: editedPRD,
+      actor: { name: currentUser.name, role: currentUser.role },
+    })
+    setIsEditingPRD(false)
+  }
+
+  function handleCancelEditPRD() {
+    if (activeArtifact.prd) {
+      setEditedPRD(activeArtifact.prd)
+    }
+    setIsEditingPRD(false)
+  }
+
+  function handleApproveAndSendToDev() {
+    if (!currentUser) return
+    if (isEditingPRD && editedPRD) {
+      dispatch({
+        type: 'ATTACH_PRD',
+        artifactId: activeArtifact.id,
+        prd: editedPRD,
+        actor: { name: currentUser.name, role: currentUser.role },
+      })
+      setIsEditingPRD(false)
+    }
+    dispatch({
+      type: 'ADVANCE_ARTIFACT_STATUS',
+      artifactId: activeArtifact.id,
+      actor: { name: currentUser.name, role: currentUser.role },
+    })
   }
 
   function handleComment(e: FormEvent) {
@@ -127,21 +296,39 @@ export function ArtifactDetailDrawer() {
     setComment('')
   }
 
+  function handleStatusBarPrimary() {
+    if (showGeneratePrd || (transition?.label === 'Review & Generate PRD' && hasCannedPrd)) {
+      handleGeneratePrd()
+      return
+    }
+    handleAdvance()
+  }
+
   const sortedTimeline = [...activeArtifact.timeline].sort(
     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
   )
+
+  const showStatusBarPrimary =
+    currentUser &&
+    (showGeneratePrd ||
+      (transition && !(showClinicalInClinicalActions && transition.label === 'Approve & Send to Dev')))
+
+  const primaryLabel =
+    showGeneratePrd || (transition?.label === 'Review & Generate PRD' && hasCannedPrd)
+      ? 'Review & Generate PRD'
+      : transition?.label
 
   return (
     <>
       <button
         type="button"
-        className="fixed inset-0 z-[80] bg-slate-900/40 transition-opacity"
+        className="backdrop-enter fixed inset-0 z-[80] bg-slate-900/40"
         aria-label="Close drawer"
         onClick={handleClose}
       />
 
       <aside
-        className="fixed right-0 top-0 z-[85] flex h-full w-[480px] max-w-full flex-col border-l border-slate-200 bg-white shadow-xl transition-transform duration-300"
+        className="drawer-enter fixed right-0 top-0 z-[85] flex h-full w-[480px] max-w-full flex-col border-l border-slate-200 bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
@@ -179,7 +366,19 @@ export function ArtifactDetailDrawer() {
               <p className="text-sm leading-relaxed text-slate-700">{artifact.description}</p>
             </section>
 
-            {artifact.prd && <PrdBlock prd={artifact.prd} visible={prdRevealed || Boolean(artifact.prd)} />}
+            {artifact.prd && editedPRD && (
+              <PrdBlock
+                prd={artifact.prd}
+                visible={prdRevealed || Boolean(artifact.prd)}
+                canEdit={canEditPRD}
+                isEditing={isEditingPRD}
+                editedPRD={editedPRD}
+                onEdit={() => setIsEditingPRD(true)}
+                onCancel={handleCancelEditPRD}
+                onSave={handleSavePRD}
+                onChange={setEditedPRD}
+              />
+            )}
 
             {generatingPrd && (
               <div className="flex items-center gap-2 text-sm text-blue-700">
@@ -237,13 +436,38 @@ export function ArtifactDetailDrawer() {
         </div>
 
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 py-4">
-          {transition && currentUser ? (
+          {showClinicalInClinicalActions ? (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsEditingPRD(true)}
+                className="rounded-md border border-[#E5E7EB] px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-bg-secondary"
+              >
+                Edit PRD
+              </button>
+              <button
+                type="button"
+                onClick={handleApproveAndSendToDev}
+                className="flex-1 rounded-md bg-navy py-2.5 text-sm font-medium text-white hover:bg-navy-light"
+              >
+                Approve & Send to Dev →
+              </button>
+            </div>
+          ) : showStatusBarPrimary ? (
             <button
               type="button"
-              onClick={handleAdvance}
-              className="w-full rounded-md bg-navy py-2.5 text-sm font-medium text-white hover:bg-navy-light"
+              onClick={handleStatusBarPrimary}
+              disabled={generatingPrd}
+              className="w-full rounded-md bg-navy py-2.5 text-sm font-medium text-white hover:bg-navy-light disabled:opacity-60"
             >
-              {transition.label}
+              {generatingPrd ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Generating PRD…
+                </span>
+              ) : (
+                primaryLabel
+              )}
             </button>
           ) : (
             <p className="text-center text-sm text-slate-400">

@@ -163,6 +163,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         artifacts: state.artifacts.map((artifact) => {
           if (artifact.id !== action.artifactId) return artifact
 
+          const hadPrd = Boolean(artifact.prd)
+
           return {
             ...artifact,
             prd: action.prd,
@@ -174,7 +176,9 @@ export function appReducer(state: AppState, action: AppAction): AppState {
                 type: 'prd_attached',
                 actor: action.actor,
                 timestamp: now,
-                payload: { artifactId: action.artifactId },
+                payload: hadPrd
+                  ? { note: 'PRD updated by Clinical' }
+                  : { artifactId: action.artifactId },
               },
             ],
           }

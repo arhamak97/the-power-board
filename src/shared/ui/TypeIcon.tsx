@@ -1,4 +1,4 @@
-import { Bug, Building2, UserCircle } from 'lucide-react'
+import { Bug, Building2, UserCircle, UserPlus } from 'lucide-react'
 import type { ArtifactType } from '../../store/types'
 import { TYPE_LABELS } from './statusLabels'
 
@@ -16,6 +16,11 @@ const TYPE_CONFIG: Record<
     icon: Building2,
     iconClass: 'text-teal-600',
     label: TYPE_LABELS.client_change_request,
+  },
+  onboarding_request: {
+    icon: UserPlus,
+    iconClass: 'text-[#7C3AED]',
+    label: TYPE_LABELS.onboarding_request,
   },
 }
 
