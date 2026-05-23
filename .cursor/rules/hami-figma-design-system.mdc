@@ -1,0 +1,30 @@
+---
+description: HAMI design system reskin in Figma — use for UI implementation and token alignment.
+alwaysApply: true
+---
+
+## Canonical Figma file
+
+- **Design file:** [HAMI — Design System Reskin](https://www.figma.com/design/uiOvNaPeBI9okMFWa9BwUz/HAMI---Design-System-Reskin?node-id=190-36)
+- **fileKey:** `uiOvNaPeBI9okMFWa9BwUz`
+- **Primary components page:** node id `190:36` (page name **Components**). This is the main catalog (sections such as Vitals, Bottom Sheets, Intake Components, Sidebar Menu, Cards, etc.).
+
+## Other useful pages in the same file
+
+Foundations, Icons, Buttons, Toggles, Calendar, Input Fields, Tool tip, Tabs, Tags Pills and Status, Notifications Toasts and Alerts, Intake Avatars, Header Navigation, Bottom Navigation, Website Components, Style Guide, Archive.
+
+## Variables (local collections)
+
+Align colors and type with these collections when implementing UI:
+
+- **Color Primitives** — primitives
+- **Color Tokens** — semantic color tokens
+- **Typography** — type foundations
+- **Typography Tokens** — type tokens
+
+## How to pull context in Cursor
+
+- Prefer **`use_figma`** with `fileKey: "uiOvNaPeBI9okMFWa9BwUz"` for programmatic inspection (pages, nodes, variables). Follow the **figma-use** skill (return IDs, incremental steps, `await figma.setCurrentPageAsync` for non-default pages).
+- **`get_design_context`** is useful for design-to-code when the same node is selected in the **Figma desktop** app; if it says nothing is selected, open the file, select the target layer, and retry.
+
+When building or changing UI in this workspace, treat this file as the source of truth for layout, components, and tokens unless the user specifies otherwise.

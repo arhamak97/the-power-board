@@ -1,0 +1,399 @@
+---
+name: the-power-board
+description: Project rules for The Power Board — Boston Health AI's internal communication and visibility platform. Read this file on every agent run before writing any code.
+---
+
+# The Power Board — Project Rules
+
+## What this project is
+
+The Power Board is a hackathon PoC (proof of concept) for Boston Health AI. It is a communication and visibility platform that connects four teams — Fellows, Clinical, Developers, and Clients — through a shared pipeline of artifacts (bugs, persona requests, client change requests). Every team sees the same state of the system; each role gets a focused view of what they are driving.
+
+This is a **frontend-only** application. There is no backend. All state lives in localStorage. Seed data lives in `/src/data/seed.ts`.
+
+---
+
+## Design system
+
+Always read and apply `hami-figma-design-system.mdc` before writing any UI code. That file is the source of truth for:
+- Color tokens (primary teal/blue, neutrals, status colors)
+- Typography scale and font families
+- Spacing and border radius conventions
+- Component patterns (buttons, cards, badges, pills)
+
+Do not invent colors, fonts, or component styles that conflict with that file. If a token does not exist in the design system, use the closest available token and leave a `// TODO: confirm token` comment.
+
+**Brand reference:** The public surface should faithfully match the visual language of bostonhealth.ai — teal/blue gradient hero, white card sections, the `+` logomark, clean sans-serif typography.
+
+---
+
+## Stack
+
+- **Framework:** React 18 + Vite
+- **Language:** TypeScript (strict mode)
+- **Styling:** Tailwind CSS (utility-first, no custom CSS unless strictly necessary)
+- **State:** React Context + useReducer for global app state; localStorage for persistence
+- **Routing:** No router library. Top-level view state: `'landing' | 'portal' | 'workspace'`
+- **Animations:** CSS transitions and Tailwind `transition-*` utilities only. No animation libraries.
+- **Icons:** Lucide React only
+- **Charts:** Recharts (usage bars in Customer Portal only)
+- **No other dependencies** unless explicitly approved in the prompt for that step
+
+---
+
+## Project structure
+
+```
+the-power-board/
+├── .cursor/
+│   └── rules/
+│       ├── hami-figma-design-system.mdc   ← copied from BHAIRepos
+│       └── the-power-board.mdc            ← this file
+├── public/
+│   └── bhai-logo.svg
+├── src/
+│   ├── data/
+│   │   └── seed.ts          ← all seed data, hierarchy, artifacts
+│   ├── store/
+│   │   ├── types.ts         ← all TypeScript types (single source of truth)
+│   │   ├── context.tsx      ← AppContext + AppProvider
+│   │   └── reducer.ts       ← all state transitions
+│   ├── surfaces/
+│   │   ├── landing/         ← public marketing site
+│   │   │   ├── LandingPage.tsx
+│   │   │   └── components/
+│   │   ├── portal/          ← client-facing management portal
+│   │   │   ├── CustomerPortal.tsx
+│   │   │   └── components/
+│   │   └── workspace/       ← internal team workspace
+│   │       ├── WorkspaceShell.tsx
+│   │       └── components/
+│   ├── shared/              ← components used across surfaces
+│   │   ├── AuthModal.tsx
+│   │   ├── ArtifactDetailDrawer.tsx
+│   │   └── ui/              ← primitive components (Button, Badge, Card, etc.)
+│   ├── App.tsx              ← top-level view router (landing / portal / workspace)
+│   └── main.tsx
+```
+
+Do not deviate from this structure. Every file goes in the right folder.
+
+---
+
+## Data model (single source of truth — do not alter without instruction)
+
+```typescript
+// store/types.ts
+
+export type Role = 'fellow' | 'clinical' | 'dev'
+export type ClientRole = 'client'
+
+export type ArtifactType = 'bug_idea' | 'persona_request' | 'client_change_request'
+
+export type ArtifactStatus =
+  | 'submitted'
+  | 'in_clinical'
+  | 'in_dev'
+  | 'in_review'
+  | 'resolved'
+  | 'deployed'
+
+export type ModuleKey = 'intake' | 'scribe' | 'billing'
+
+export type ServiceKey = 'stt' | 'tts' | 'personas' | 'mdm' | 'summarization' | 'coding'
+
+export interface ModuleConfig {
+  enabled: boolean | 'inherit'
+  services: Partial<Record<ServiceKey, boolean | 'inherit'>>
+}
+
+export interface HierarchyNode {
+  id: string
+  type: 'contractor' | 'site' | 'clinic' | 'doctor'
+  name: string
+  location?: string
+  children: HierarchyNode[]
+  modules: Record<ModuleKey, ModuleConfig>
+}
+
+export interface TimelineEvent {
+  id: string
+  type: 'created' | 'status_change' | 'comment' | 'prd_attached' | 'assigned'
+  actor: { name: string; role: Role | ClientRole }
+  timestamp: string
+  payload: Record<string, unknown>
+}
+
+export interface PRD {
+  problem: string
+  currentBehavior: string
+  expectedBehavior: string
+  acceptanceCriteria: string[]
+  generatedAt: string
+}
+
+export interface Artifact {
+  id: string                        // e.g. "PB-001"
+  type: ArtifactType
+  title: string
+  description: string
+  status: ArtifactStatus
+  submittedBy: { name: string; role: Role | ClientRole }
+  assignedTo?: Role
+  context: {
+    contractorId?: string
+    siteId?: string
+    clinicId?: string
+    doctorId?: string
+  }
+  prd?: PRD
+  timeline: TimelineEvent[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AppState {
+  view: 'landing' | 'portal' | 'workspace'
+  currentRole: Role | null
+  currentUser: { name: string; role: Role } | null
+  isClientLoggedIn: boolean
+  artifacts: Artifact[]
+  hierarchy: HierarchyNode         // root node is the contractor
+  drawerArtifactId: string | null  // which artifact is open in the drawer
+  activeWorkspaceTab: 'board' | 'focus' | 'hierarchy' | 'tools'
+}
+```
+
+---
+
+## State machine — valid artifact transitions
+
+This is enforced in the UI. Only show action buttons for valid next states given the current role.
+
+| Current status | Who can advance | Next status | Button label |
+|---|---|---|---|
+| submitted | clinical | in_clinical | Review & Generate PRD |
+| in_clinical | clinical | in_dev | Send to Dev |
+| in_dev | dev | in_review | Mark Ready for Review |
+| in_review | fellow (if bug_idea) / clinical (if persona_request) / client (if client_change_request) | resolved | Mark Resolved |
+| resolved | dev | deployed | Deploy |
+
+No other transitions are valid. Do not add extra buttons.
+
+---
+
+## Seed data requirements
+
+File: `src/data/seed.ts`
+
+### Hierarchy (hardcoded, realistic)
+
+```
+Contractor: MedGroup Partners
+  Site: Boston General Campus
+    Clinic: Cardiology Associates        ← modules: all enabled
+    Clinic: Neurology Center             ← Billing module overridden OFF at clinic level
+  Site: Cambridge Health Network
+    Clinic: Primary Care East            ← modules: inherit all from site
+    Clinic: Oncology Suite               ← Scribe STT service overridden OFF
+```
+
+Each clinic has 2-3 seeded doctors. Doctors inherit from their clinic.
+
+### Artifacts (9 total, 3 per type)
+
+**Bug/Idea (bug_idea):**
+- PB-001: status `submitted` — "STT drops accent mid-sentence at Neurology Center" — submitted by Fellow, context: Neurology Center. **This is the live demo artifact.**
+- PB-002: status `in_dev` — "Billing summary missing CPT codes" — already has a canned PRD attached
+- PB-003: status `resolved` — "Intake persona doesn't greet in Spanish"
+
+**Persona Request (persona_request):**
+- PB-004: status `submitted` — "New intake persona for Oncology Suite — Dr. Patel's patients" — submitted by Clinical. **This is the live demo artifact.**
+- PB-005: status `in_dev` — "Update Cardiology persona tone to be more formal"
+- PB-006: status `deployed` — "Pediatric intake persona — Boston General"
+
+**Client Change Request (client_change_request):**
+- PB-007: status `submitted` — "Request to enable Billing module at Cambridge Health Network" — submitted by Client. **This is the live demo artifact.**
+- PB-008: status `in_clinical` — "Add MDM service to Primary Care East" — has partial PRD
+- PB-009: status `resolved` — "Disable TTS on Neurology Center intake"
+
+### Canned PRD (attach to PB-002 and PB-008, generate for PB-001 during demo)
+
+```typescript
+// PB-001 canned PRD (revealed during demo with loading state)
+{
+  problem: "Speech-to-text accuracy degrades when patients speak with non-American English accents, particularly South Asian and Middle Eastern accents. This affects clinical note quality and requires manual correction by physicians.",
+  currentBehavior: "The STT service (Azure Cognitive Services) processes all audio through a single en-US model regardless of clinic configuration. Accent adaptation is not enabled.",
+  expectedBehavior: "STT should use accent-adaptive models configurable at the clinic level. Neurology Center should be able to select en-IN or en-GB models independently.",
+  acceptanceCriteria: [
+    "Clinic-level STT model selection is available in the Hierarchy config panel",
+    "Neurology Center can select from at least 3 English accent variants",
+    "Existing recordings are not reprocessed",
+    "Change is auditable in the artifact timeline"
+  ],
+  generatedAt: "2025-05-23T09:14:00Z"
+}
+```
+
+---
+
+## Surface-specific rules
+
+### Landing page (`surfaces/landing/`)
+
+- Faithful above-the-fold recreation of bostonhealth.ai visual language
+- Nav items (left): Meet Hami · Our Team · Our Story · Fellowship · Careers · Media · Contact Us · Request Pricing
+- Nav items (right): `Demo Hami` (outlined button) · `Client Portal` (outlined button, NEW) · `Start Your Journey` (filled teal, existing) · `Team Login` (filled dark, NEW)
+- Hero section: teal/blue gradient, headline "Launching a New Era of Clinical Intelligence", subhead referencing Hami
+- Second section: "Introducing Hami" with dark blue background
+- Clicking `Client Portal` → sets view to `portal`
+- Clicking `Team Login` → opens AuthModal (role picker: Fellow / Clinical / Dev) → sets view to `workspace`
+- Everything below the second hero section: decorative placeholder (grey section with "..." or a soft gradient). Do not build it.
+
+### Customer Portal (`surfaces/portal/`)
+
+Three-act scrollable page. Single column, max-width 1100px, centered.
+
+**Act 1 — Account overview (above fold)**
+- Header: "MedGroup Partners" + account tier badge + `← Back to site` link
+- Summary bar: "4 Sites · 6 Clinics · 3 Active Modules"
+- Two cards side by side:
+  - Usage card: horizontal bar per module (Intake / Scribe / Billing), showing % of monthly call limit used. Use Recharts `BarChart` horizontal. Label each bar with "X of Y calls".
+  - Cost card: large number (current month spend), smaller number (contract ceiling), delta indicator (under/over). One `Request Upgrade` button (this creates a client_change_request artifact of title "Upgrade request — [current month]").
+
+**Act 2 — Sites & configuration**
+- Section header: "Your Sites & Modules" + `+ Add Site` button (decorative — opens a toast "Feature coming soon")
+- Expandable site rows. Each row: site name + location + module pills (Intake / Scribe / Billing — green if enabled, grey if not) + `Manage` button
+- Expanded state: shows clinics under the site, each with their own module pills and a service chip list (STT / TTS / Personas / MDM shown as small tags)
+- `Manage` button: opens a right-side panel (drawer) with toggles for each module and service. Toggles are functional (update localStorage state). Shows "Inherits from site" label when a setting is inherited.
+
+**Act 3 — My Requests**
+- Section header: "My Requests" + `+ Request a Change` button
+- List of client_change_request artifacts filtered from the shared store
+- Each row: artifact ID + title + status pill + date + `View Details` (opens ArtifactDetailDrawer)
+- `+ Request a Change`: opens a simple modal — title field + description field + which site dropdown → creates a new client_change_request artifact in the store with status `submitted`
+
+### Workspace (`surfaces/workspace/`)
+
+**Shell:**
+- Top bar: BHAI logo + "The Power Board" wordmark + role badge (e.g., "Clinical") + `Switch Role` button + search input (decorative)
+- Left rail (narrow, icon + label): Board · My Focus · Hierarchy · Tools. Icons from Lucide.
+- Content area renders the active tab
+
+**Board tab:**
+- Kanban columns: Submitted → In Clinical → In Dev → In Review → Resolved/Deployed
+- Each column shows artifact cards filtered by status
+- Artifact card: ID badge + type icon + title + submittedBy name + clinic context + relative timestamp
+- Click any card → opens ArtifactDetailDrawer
+- `+ New` button in top right → opens SubmitArtifactModal (role-appropriate type pre-selected)
+
+**My Focus tab:**
+- Same card layout as Board, filtered to: artifacts where `assignedTo === currentRole` OR artifacts where `submittedBy.role === currentRole` AND status is `in_review`
+- Empty state: "Nothing needs your attention right now."
+
+**Hierarchy tab:**
+- Expandable tree: Contractor → Sites → Clinics → Doctors
+- Each node shows name + type badge + module toggle chips
+- Module chips: green (enabled) / grey (disabled) / blue-outline (inherited)
+- Click a chip → opens inline toggle panel. Changing a parent node shows a propagation warning: "This will affect X child nodes unless they have overrides."
+- Overridden nodes show a small "Override" badge
+
+**Tools tab:**
+- Grid of tool cards. Pre-loaded: "Persona Wizard" card
+- Clicking Persona Wizard → expands an iframe panel below the grid. `src` = `WIZARD_URL` from `src/config.ts`
+- iframe has an `onError` / `onLoad` handler: if load fails, show "Open in new tab →" button instead
+- `+ Add Tool` card: opens modal with Name + URL fields → adds to tool grid (localStorage persisted)
+
+**ArtifactDetailDrawer (shared component):**
+- Slides in from right, 480px wide, overlay backdrop
+- Header: artifact ID + type badge + status pill
+- Context block: which clinic/site/contractor
+- Description block
+- PRD block (conditional):
+  - If `prd` exists: render it structured (Problem / Current Behavior / Expected Behavior / Acceptance Criteria)
+  - If no `prd` AND currentRole is `clinical` AND status is `in_clinical`: show `Generate PRD` button → 2.5s loading spinner → reveal canned PRD (from seed). Update artifact in store.
+  - If no `prd` AND other conditions: show nothing
+- Timeline feed: chronological list of TimelineEvents. Each entry: actor name + role badge + event description + timestamp
+- Comment composer: textarea + `Add Comment` button → appends a `comment` TimelineEvent
+- Status action bar (bottom, sticky): render valid-transition buttons based on role × status matrix above. On click: update artifact status, append status_change TimelineEvent, update localStorage.
+
+**SubmitArtifactModal:**
+- Type picker: Bug/Idea · Persona Request (pre-selected for Clinical) · Client Change Request (pre-selected for Client, not shown in workspace)
+- Context picker: dropdown of clinics from hierarchy
+- Title + description fields
+- `Submit` → creates artifact with status `submitted`, appends `created` TimelineEvent, closes modal
+
+---
+
+## localStorage schema
+
+Key: `pb_state`
+
+On first load: if `pb_state` is absent, initialize from seed data. On every state change: persist full AppState to `pb_state`.
+
+Add a `Reset Demo` button somewhere accessible (e.g., bottom of left rail, small grey text link) that clears `pb_state` and reloads. This is essential for demo reliability.
+
+---
+
+## Conventions
+
+- All components are functional React components with named exports
+- No `any` types. Use `unknown` and narrow properly.
+- All dates stored as ISO 8601 strings. Display using `formatRelative` logic (e.g., "2 hours ago") — implement a simple utility, do not import date-fns.
+- Status pills use consistent color mapping:
+  - `submitted` → yellow
+  - `in_clinical` → blue
+  - `in_dev` → purple
+  - `in_review` → orange
+  - `resolved` → green
+  - `deployed` → teal
+- Artifact type icons (Lucide):
+  - `bug_idea` → `Bug`
+  - `persona_request` → `UserCircle`
+  - `client_change_request` → `Building2`
+- Role badges:
+  - `fellow` → slate
+  - `clinical` → blue
+  - `dev` → purple
+  - `client` → teal
+
+---
+
+## Things Cursor must never do
+
+- Do not install any package not listed in the stack section without asking
+- Do not create API calls to any external service
+- Do not use `localStorage` directly — always go through the store's persist/load utilities in `store/context.tsx`
+- Do not build mobile responsive layouts — desktop only (min-width: 1024px assumed)
+- Do not use `alert()` or `confirm()` — use inline UI feedback (toasts, inline messages)
+- Do not add placeholder pages for nav items (About, Team, etc.) on the landing page — those links are decorative
+- Do not generate real patient names, real doctor names, or any real PHI in seed data — use clearly fictional names
+- Do not touch Azure CLI or any cloud configuration
+
+---
+
+## Priority tiers (cut order if behind schedule)
+
+**P0 — Demo dies without these:**
+- Landing page (hero + nav + two new CTAs)
+- Auth modal (role picker)
+- Workspace shell + Board tab
+- ArtifactDetailDrawer with state transitions
+- PRD reveal (loading state + canned content)
+- Customer Portal Acts 1 + 2
+- Hierarchy tab (tree + toggle chips)
+- Reset Demo button
+
+**P1 — Strong demo, cut if needed:**
+- My Focus tab
+- Tools tab + Wizard iframe
+- Customer Portal Act 3 (My Requests)
+- Timeline feed in drawer (stub with 2-3 seeded events is acceptable)
+- Comment composer
+
+**P2 — Nice to have, cut first:**
+- Add Tool modal
+- Manage panel in Customer Portal (read-only toggles acceptable)
+- Propagation warning in Hierarchy
+- Cost card delta indicator
+- Recharts usage bars (static placeholder bars acceptable)
